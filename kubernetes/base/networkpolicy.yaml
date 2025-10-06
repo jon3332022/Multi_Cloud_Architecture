@@ -1,0 +1,83 @@
+# ========================================
+# Network Policy - Ingress
+# ========================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: sample-app-ingress
+  namespace: default
+  labels:
+    app: sample-app
+spec:
+  podSelector:
+    matchLabels:
+      app: sample-app
+  policyTypes:
+    - Ingress
+    - Egress
+  
+  # Ingress rules
+  ingress:
+    # Allow traffic from ingress controller
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              name: ingress-nginx
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: ingress-nginx
+      ports:
+        - protocol: TCP
+          port: 8080
+    
+    # Allow traffic from same namespace
+    - from:
+        - podSelector:
+            matchLabels:
+              app: sample-app
+      ports:
+        - protocol: TCP
+          port: 8080
+  
+  # Egress rules
+  egress:
+    # Allow DNS resolution
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              name: kube-system
+        - podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - protocol: UDP
+          port: 53
+    
+    # Allow HTTPS to external services
+    - to:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 443
+    
+    # Allow HTTP to external services
+    - to:
+        - podSelector: {}
+      ports:
+        - protocol: TCP
+          port: 80
+---
+# ========================================
+# Network Policy - Default Deny All
+# Apply to namespace for security
+# ========================================
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-all
+  namespace: default
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress

@@ -1,0 +1,122 @@
+# ========================================
+# Pre-commit Configuration
+# ========================================
+# Install: pip install pre-commit
+# Setup: pre-commit install
+# Run manually: pre-commit run --all-files
+
+repos:
+  # Terraform formatting and validation
+  - repo: https://github.com/antonbabenko/pre-commit-terraform
+    rev: v1.83.5
+    hooks:
+      - id: terraform_fmt
+        name: Terraform format
+        description: Rewrites all Terraform configuration files to a canonical format.
+        
+      - id: terraform_validate
+        name: Terraform validate
+        description: Validates all Terraform configuration files.
+        
+      - id: terraform_docs
+        name: Terraform docs
+        description: Inserts input and output documentation into README.md.
+        args:
+          - --hook-config=--path-to-file=README.md
+          - --hook-config=--add-to-existing-file=true
+          - --hook-config=--create-file-if-not-exist=true
+        
+      - id: terraform_tflint
+        name: TFLint
+        description: Validates all Terraform configuration files with TFLint.
+        args:
+          - --args=--config=__GIT_WORKING_DIR__/.tflint.hcl
+        
+      - id: terraform_tfsec
+        name: TFSec
+        description: Static analysis of Terraform code to spot potential security issues.
+
+  # Checkov - Infrastructure security scanning
+  - repo: https://github.com/bridgecrewio/checkov
+    rev: 3.0.22
+    hooks:
+      - id: checkov
+        name: Checkov
+        description: Runs Checkov on Terraform files
+        args:
+          - --config-file=.checkov.yml
+          - --quiet
+          - --compact
+
+  # YAML formatting and validation
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v4.5.0
+    hooks:
+      - id: trailing-whitespace
+        name: Trim trailing whitespace
+        
+      - id: end-of-file-fixer
+        name: Fix end of files
+        
+      - id: check-yaml
+        name: Check YAML
+        args: ['--unsafe']
+        
+      - id: check-json
+        name: Check JSON
+        
+      - id: check-merge-conflict
+        name: Check for merge conflicts
+        
+      - id: detect-private-key
+        name: Detect private keys
+        
+      - id: check-added-large-files
+        name: Check for large files
+        args: ['--maxkb=1000']
+        
+      - id: mixed-line-ending
+        name: Check line endings
+        args: ['--fix=lf']
+
+  # Markdown linting
+  - repo: https://github.com/markdownlint/markdownlint
+    rev: v0.12.0
+    hooks:
+      - id: markdownlint
+        name: Markdown lint
+
+  # Kubernetes manifest validation
+  - repo: https://github.com/Lucas-C/pre-commit-hooks
+    rev: v1.5.4
+    hooks:
+      - id: insert-license
+        name: Insert license header
+        files: \.(yaml|yml|tf)$
+        args:
+          - --license-filepath
+          - LICENSE_HEADER
+          - --comment-style
+          - '#'
+
+  # Shell script analysis
+  - repo: https://github.com/shellcheck-py/shellcheck-py
+    rev: v0.9.0.6
+    hooks:
+      - id: shellcheck
+        name: ShellCheck
+
+  # Git commit message linting
+  - repo: https://github.com/jorisroovers/gitlint
+    rev: v0.19.1
+    hooks:
+      - id: gitlint
+        name: Gitlint
+
+  # Secrets detection
+  - repo: https://github.com/Yelp/detect-secrets
+    rev: v1.4.0
+    hooks:
+      - id: detect-secrets
+        name: Detect secrets
+        args: ['--baseline', '.secrets.baseline']

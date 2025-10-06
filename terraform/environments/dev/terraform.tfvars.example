@@ -1,0 +1,125 @@
+# ========================================
+# Terraform Variables - Dev Environment
+# Example values for development deployment
+# ========================================
+# 
+# USAGE:
+# terraform plan -var-file="terraform.tfvars"
+# terraform apply -var-file="terraform.tfvars"
+#
+# IMPORTANT: Do NOT commit sensitive values to version control
+# Use environment variables or secret management for sensitive data
+# ========================================
+
+# General Configuration
+project_name = "multicloud-platform"
+environment  = "dev"
+owner        = "platform-team"
+cost_center  = "engineering"
+
+# AWS Configuration
+aws_region             = "us-east-1"
+aws_vpc_cidr          = "10.0.0.0/16"
+aws_public_subnet_cidrs  = ["10.0.1.0/24", "10.0.2.0/24", "10.0.3.0/24"]
+aws_private_subnet_cidrs = ["10.0.11.0/24", "10.0.12.0/24", "10.0.13.0/24"]
+
+# EKS Configuration
+eks_kubernetes_version = "1.28"
+
+eks_node_groups = {
+  general = {
+    desired_size   = 2
+    max_size       = 4
+    min_size       = 1
+    instance_types = ["t3.medium"]
+    capacity_type  = "ON_DEMAND"
+    disk_size      = 50
+    labels = {
+      workload = "general"
+      tier     = "application"
+    }
+    taints = []
+    tags = {
+      NodeGroup = "general"
+      Purpose   = "general-workloads"
+    }
+  }
+  
+  # Example: Add spot instances for cost savings in dev
+  spot = {
+    desired_size   = 1
+    max_size       = 3
+    min_size       = 0
+    instance_types = ["t3.medium", "t3a.medium"]
+    capacity_type  = "SPOT"
+    disk_size      = 50
+    labels = {
+      workload = "batch"
+      tier     = "batch-processing"
+    }
+    taints = [
+      {
+        key    = "workload"
+        value  = "batch"
+        effect = "NoSchedule"
+      }
+    ]
+    tags = {
+      NodeGroup = "spot"
+      Purpose   = "batch-workloads"
+    }
+  }
+}
+
+# GCP Configuration
+# REPLACE with your actual GCP project ID
+gcp_project_id = "your-gcp-project-id"
+gcp_region     = "us-central1"
+gcp_node_locations = ["us-central1-a", "us-central1-b", "us-central1-c"]
+
+gcp_subnets = {
+  main = {
+    region              = "us-central1"
+    ip_cidr_range       = "10.1.0.0/24"
+    pods_cidr_range     = "10.2.0.0/16"
+    services_cidr_range = "10.3.0.0/16"
+  }
+}
+
+# REPLACE with your GCP service account email
+# Create with: gcloud iam service-accounts create gke-node-sa --display-name="GKE Node Service Account"
+gcp_node_service_account = "gke-node-sa@your-gcp-project-id.iam.gserviceaccount.com"
+
+gke_node_pools = {
+  general = {
+    node_count   = 1
+    machine_type = "n1-standard-2"
+    disk_size_gb = 50
+    disk_type    = "pd-standard"
+    image_type   = "COS_CONTAINERD"
+    autoscaling = {
+      enabled              = true
+      min_node_count       = 1
+      max_node_count       = 3
+      location_policy      = "BALANCED"
+      total_min_node_count = 1
+      total_max_node_count = 9
+    }
+    labels = {
+      workload = "general"
+      tier     = "application"
+    }
+    tags                        = ["gke-node", "dev"]
+    taints                      = []
+    enable_secure_boot          = true
+    enable_integrity_monitoring = true
+    min_cpu_platform            = ""
+    preemptible                 = false
+    spot                        = false
+    max_surge                   = 1
+    max_unavailable             = 0
+    upgrade_strategy            = "SURGE"
+    auto_repair                 = true
+    auto_upgrade                = true
+  }
+}
